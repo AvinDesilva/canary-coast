@@ -4,6 +4,7 @@ import { canMakeRequest, recordRequest, getRemainingRequests } from "@/lib/rate-
 import { computeSafetyScore } from "@/lib/safety";
 import { createServiceClient } from "@/lib/supabase/server";
 import { snapBbox, clampToCounty } from "@/lib/bbox-utils";
+import { LISTING_CACHE_TTL_HOURS } from "@/lib/constants";
 import { MOCK_LISTINGS } from "@/lib/mock-data";
 import type { BoundingBox } from "@/types/geo";
 import type { FloodRiskLevel } from "@/types/safety";
@@ -116,7 +117,7 @@ export async function GET(req: NextRequest) {
     // --- Batch safety lookup: 1 RPC instead of N individual calls ---
     // Cast to any: get_safety_at_points is a new function not yet in the generated DB types.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data: safetyData } = await (supabase as any).rpc("get_safety_at_points", {
+    const { data: safetyData, error: safetyError } = await (supabase as any).rpc("get_safety_at_points", {
       lats: results.map((r) => r.latitude),
       lngs: results.map((r) => r.longitude),
     }) as { data: Array<{
@@ -126,7 +127,12 @@ export async function GET(req: NextRequest) {
       cancer_prevalence: number | null;
       flood_zone: string | null;
       flood_risk: string | null;
-    }> | null };
+      flood_event_count: number | null;
+    }> | null; error: { message: string } | null };
+
+    if (safetyError) {
+      console.error("Batch safety lookup failed:", safetyError.message);
+    }
 
     // WITH ORDINALITY produces 1-based idx; build a map for O(1) access
     const safetyByIdx = new Map<number, NonNullable<typeof safetyData>[number]>();
@@ -136,12 +142,21 @@ export async function GET(req: NextRequest) {
       }
     }
 
+    // Set the cache window explicitly. The column defaults only apply on insert, so
+    // a listing that is already stored would otherwise keep its old, expired window
+    // and never be served again.
+    const fetchedAt = new Date();
+    const expiresAt = new Date(
+      fetchedAt.getTime() + LISTING_CACHE_TTL_HOURS * 60 * 60 * 1000
+    );
+
     // Build listing objects synchronously — no I/O in this loop
     const listings = results.map((r, i) => {
       const safety = safetyByIdx.get(i + 1); // 1-based ordinality
       const scores = computeSafetyScore(
         safety?.cancer_sir ?? null,
-        (safety?.flood_risk as FloodRiskLevel) ?? null
+        (safety?.flood_risk as FloodRiskLevel) ?? null,
+        safety?.flood_event_count ?? null
       );
 
       return {
@@ -172,17 +187,26 @@ export async function GET(req: NextRequest) {
         cancer_sir: safety?.cancer_sir ?? null,
         flood_zone_code: safety?.flood_zone ?? null,
         flood_risk_level: safety?.flood_risk ?? null,
-        safety_score: scores.total,
+        // No tract means no data behind the score: store "unknown", not a neutral 50
+        safety_score: safety?.cancer_tract_geoid ? scores.total : null,
+        fetched_at: fetchedAt.toISOString(),
+        expires_at: expiresAt.toISOString(),
       };
     });
 
     // --- Batch upsert: 1 request instead of N ---
-    const { error: upsertError } = await supabase
+    // Select the stored rows back so the response carries DB-managed columns (price flags).
+    const { data: saved, error: upsertError } = await supabase
       .from("listings")
-      .upsert(listings, { onConflict: "external_id" });
+      .upsert(listings, { onConflict: "external_id" })
+      .select();
 
     if (upsertError) {
       console.error("Batch listing upsert failed:", upsertError.message, upsertError.details);
+      // Nothing was stored, so don't mark the area as cached
+      return NextResponse.json(listings, {
+        headers: { "X-Rentcast-Remaining": (await getRemainingRequests(supabase)).toString() },
+      });
     }
 
     // Mark area as cached only after listings are persisted, so a timeout doesn't
@@ -190,9 +214,10 @@ export async function GET(req: NextRequest) {
     await supabase.from("search_cache").insert({
       bbox: `SRID=4326;POLYGON((${expandedBbox.west} ${expandedBbox.south}, ${expandedBbox.east} ${expandedBbox.south}, ${expandedBbox.east} ${expandedBbox.north}, ${expandedBbox.west} ${expandedBbox.north}, ${expandedBbox.west} ${expandedBbox.south}))`,
       listing_count: listings.length,
+      expires_at: expiresAt.toISOString(),
     });
 
-    return NextResponse.json(listings, {
+    return NextResponse.json(saved, {
       headers: { "X-Rentcast-Remaining": (await getRemainingRequests(supabase)).toString() },
     });
   } catch (error) {

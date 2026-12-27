@@ -1,6 +1,6 @@
 "use client";
 
-import { SAFETY_BANDS } from "@/lib/constants";
+import { SAFETY_BANDS, UNSCORED_PIN_COLOR } from "@/lib/constants";
 
 export default function ScoreLegend() {
   return (
@@ -20,6 +20,13 @@ export default function ScoreLegend() {
             </span>
           </div>
         ))}
+        <div className="flex items-center gap-2">
+          <span
+            className="w-3 h-3 flex-shrink-0"
+            style={{ backgroundColor: UNSCORED_PIN_COLOR }}
+          />
+          <span className="text-xs text-alice-blue">No score</span>
+        </div>
       </div>
       <div className="mt-2 pt-2 border-t border-sapphire-sky/50 text-alice-blue/40 space-y-1" style={{ fontSize: "9px" }}>
         <div>Cancer: HCPH/TX Cancer Registry | Flood: FEMA NFHL</div>
