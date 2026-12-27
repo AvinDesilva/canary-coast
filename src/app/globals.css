@@ -142,11 +142,6 @@ body {
   opacity: 0.8;
 }
 
-/* Desaturate map tiles */
-.mapboxgl-canvas-container canvas {
-  filter: saturate(0.4) brightness(0.95);
-}
-
 /* Keep the Mapbox canvas filling its container during CSS transitions.
    Without this, the canvas stays at its initialised pixel-width while the
    flex container grows (panel collapse/expand), showing the body background. */

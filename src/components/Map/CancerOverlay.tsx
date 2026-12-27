@@ -3,21 +3,33 @@
 import { useEffect } from "react";
 import type mapboxgl from "mapbox-gl";
 import { MOCK_CANCER_GEOJSON } from "@/lib/mock-data";
-import { DEMO_MODE } from "@/lib/constants";
+import { CANCER_RATE_STEPS, DEMO_MODE, MAP_LAND_COLOR } from "@/lib/constants";
 import type { CancerTypeValue } from "@/lib/constants";
+import { firstLabelLayerId } from "@/lib/map-layers";
 
 const SOURCE_ID = "cancer-source";
 const LAYER_ID = "cancer-layer";
 
-function buildColorExpression(cancerType: CancerTypeValue) {
-  return [
-    "interpolate",
-    ["linear"],
-    ["coalesce", ["get", `cancer_sir_${cancerType}`], ["get", "cancer_sir_overall"], 1.0],
-    0.5, "#e0e7ff",
-    1.0, "#818cf8",
-    1.5, "#4c1d95",
-  ];
+/**
+ * Paint values per rate step. A tract without a rate for this cancer type stays
+ * uncolored: showing another type's rate in its place would be misleading.
+ */
+function buildPaint(cancerType: CancerTypeValue) {
+  const sir = ["get", `cancer_sir_${cancerType}`];
+  const byStep = (key: "color" | "opacity", noRate: string | number) => {
+    const [first, ...rest] = CANCER_RATE_STEPS;
+    return [
+      "case",
+      ["!=", ["typeof", sir], "number"],
+      noRate,
+      ["step", sir, first[key], ...rest.flatMap((step) => [step.min, step[key]])],
+    ] as unknown as mapboxgl.Expression;
+  };
+  return {
+    "fill-color": byStep("color", MAP_LAND_COLOR),
+    "fill-opacity": byStep("opacity", 0),
+    "fill-outline-color": MAP_LAND_COLOR,
+  };
 }
 
 interface CancerOverlayProps {
@@ -38,12 +50,9 @@ export default function CancerOverlay({ map, geojson, cancerType = "overall" }: 
           id: LAYER_ID,
           type: "fill",
           source: SOURCE_ID,
-          paint: {
-            "fill-color": buildColorExpression(cancerType) as mapboxgl.Expression,
-            "fill-opacity": 0.2,
-          },
+          paint: buildPaint(cancerType),
         },
-        map.getLayer("flood-layer") ? "flood-layer" : undefined
+        map.getLayer("flood-layer") ? "flood-layer" : firstLabelLayerId(map)
       );
     } else {
       (map.getSource(SOURCE_ID) as mapboxgl.GeoJSONSource).setData(data);
@@ -59,11 +68,12 @@ export default function CancerOverlay({ map, geojson, cancerType = "overall" }: 
     };
   }, [map, geojson]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Update paint expression when cancer type changes (layer already exists)
+  // Update the paint when cancer type changes (layer already exists)
   useEffect(() => {
     if (!map.getLayer(LAYER_ID)) return;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    map.setPaintProperty(LAYER_ID, "fill-color", buildColorExpression(cancerType) as any);
+    const paint = buildPaint(cancerType);
+    map.setPaintProperty(LAYER_ID, "fill-color", paint["fill-color"]);
+    map.setPaintProperty(LAYER_ID, "fill-opacity", paint["fill-opacity"]);
   }, [map, cancerType]);
 
   return null;

@@ -99,7 +99,7 @@ export default function Home() {
               onFlyToReady={handleFlyToReady}
             />
             <MapDataNotice unavailableOverlays={unavailableOverlays} />
-            <ScoreLegend />
+            <ScoreLegend overlays={overlays} />
             {/* Mobile: floating overlay controls (layers + legend buttons) */}
             <MobileOverlayControls
               overlays={overlays}

@@ -47,6 +47,39 @@ export const SAFETY_BANDS: SafetyBand[] = [
   { label: "High Risk", color: "#4c1d95", min: 0, max: 19 },
 ];
 
+// Land color of the Mapbox dark-v11 base map. Legend swatches sit on it, so they
+// match what the semi-transparent map fills look like.
+export const MAP_LAND_COLOR = "#292929";
+
+// Cancer overlay steps, by SIR (1.0 = Texas average). `min` is where a step starts.
+// Colors diverge from a neutral middle and avoid red and green, because a rate is
+// not a verdict on safety. Checked against simulated color blindness: keep the
+// hues and opacities together when changing them.
+export const CANCER_RATE_STEPS = [
+  { min: 0,    label: "More than 20% below",   color: "#1F8FB0", opacity: 0.7 },
+  { min: 0.8,  label: "10–20% below",          color: "#1F8FB0", opacity: 0.4 },
+  { min: 0.9,  label: "Within 10% of average", color: "#64748b", opacity: 0.15 },
+  { min: 1.1,  label: "10–25% above",          color: "#D9954A", opacity: 0.45 },
+  { min: 1.25, label: "More than 25% above",   color: "#F0BC78", opacity: 0.72 },
+] as const;
+
+// Flood zones drawn on the map, most hazardous first. Higher hazard is brighter.
+// Minimal-risk zones are left out on purpose: they cover most of the county.
+// `stripeGap` (CSS px) is set for zones that also show, as stripes, over cancer rates.
+export const FLOOD_ZONE_STYLES = [
+  { level: "very_high", label: "100-year, coastal waves", color: "#D6DEE9", opacity: 0.75, stripeGap: 2.5 },
+  { level: "high",      label: "100-year flood zone",     color: "#3BADF6", opacity: 0.6,  stripeGap: 4 },
+  { level: "moderate",  label: "500-year flood zone",     color: "#3A70BA", opacity: 0.45, stripeGap: null },
+] as const satisfies readonly {
+  level: FloodRiskLevel;
+  label: string;
+  color: string;
+  opacity: number;
+  stripeGap: number | null;
+}[];
+
+export const FLOOD_STRIPE_COLOR = "#D6DEE9";
+
 export const CANCER_TYPES = [
   { value: "overall",  label: "All Cancers" },
   { value: "brain",    label: "Brain" },
