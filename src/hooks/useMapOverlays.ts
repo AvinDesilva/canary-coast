@@ -14,6 +14,47 @@ export interface OverlayState {
   historicalFloods: boolean;
 }
 
+/**
+ * Load one overlay's GeoJSON the first time it is switched on. After a failure,
+ * switching the overlay off and on again retries.
+ */
+function useOverlayGeoJSON(active: boolean, url: string, sample: GeoJSON.FeatureCollection) {
+  const [geojson, setGeoJSON] = useState<GeoJSON.FeatureCollection | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (!active || geojson) return;
+
+    if (DEMO_MODE) {
+      Promise.resolve().then(() => setGeoJSON(sample));
+      return;
+    }
+
+    let cancelled = false;
+    fetch(url)
+      .then((res) => {
+        if (!res.ok) throw new Error(`${url} returned ${res.status}`);
+        return res.json();
+      })
+      .then((data: GeoJSON.FeatureCollection) => {
+        if (cancelled) return;
+        setGeoJSON(data);
+        setFailed(false);
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        console.error(error);
+        setFailed(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [active, geojson, url, sample]);
+
+  return { geojson, unavailable: active && failed };
+}
+
 export function useMapOverlays() {
   const [overlays, setOverlays] = useState<OverlayState>({
     flood: false,
@@ -23,92 +64,37 @@ export function useMapOverlays() {
     airQuality: false,
     historicalFloods: false,
   });
-
-  const [floodGeoJSON, setFloodGeoJSON] = useState<GeoJSON.FeatureCollection | null>(null);
-  const [cancerGeoJSON, setCancerGeoJSON] = useState<GeoJSON.FeatureCollection | null>(null);
-  const [facilitiesGeoJSON, setFacilitiesGeoJSON] = useState<GeoJSON.FeatureCollection | null>(null);
-  const [airQualityGeoJSON, setAirQualityGeoJSON] = useState<GeoJSON.FeatureCollection | null>(null);
-  const [historicalFloodsGeoJSON, setHistoricalFloodsGeoJSON] = useState<GeoJSON.FeatureCollection | null>(null);
   const [cancerType, setCancerType] = useState<CancerTypeValue>("overall");
 
-  // Fetch flood GeoJSON when toggled on
-  useEffect(() => {
-    if (!overlays.flood || floodGeoJSON) return;
+  const flood = useOverlayGeoJSON(overlays.flood, "/api/overlays/flood", MOCK_FLOOD_GEOJSON);
+  const cancer = useOverlayGeoJSON(overlays.cancer, "/api/overlays/cancer", MOCK_CANCER_GEOJSON);
+  const facilities = useOverlayGeoJSON(overlays.facilities, "/api/overlays/facilities", MOCK_FACILITIES_GEOJSON);
+  const airQuality = useOverlayGeoJSON(overlays.airQuality, "/api/overlays/air-quality", MOCK_AIR_QUALITY_GEOJSON);
+  const historicalFloods = useOverlayGeoJSON(overlays.historicalFloods, "/api/overlays/historical-floods", MOCK_HISTORICAL_FLOODS_GEOJSON);
 
-    if (DEMO_MODE) {
-      Promise.resolve().then(() => setFloodGeoJSON(MOCK_FLOOD_GEOJSON));
-      return;
-    }
-
-    fetch("/api/overlays/flood")
-      .then((r) => r.json())
-      .then(setFloodGeoJSON)
-      .catch(console.error);
-  }, [overlays.flood, floodGeoJSON]);
-
-  // Fetch cancer GeoJSON when toggled on
-  useEffect(() => {
-    if (!overlays.cancer || cancerGeoJSON) return;
-
-    if (DEMO_MODE) {
-      Promise.resolve().then(() => setCancerGeoJSON(MOCK_CANCER_GEOJSON));
-      return;
-    }
-
-    fetch("/api/overlays/cancer")
-      .then((r) => r.json())
-      .then(setCancerGeoJSON)
-      .catch(console.error);
-  }, [overlays.cancer, cancerGeoJSON]);
-
-  // Fetch facilities GeoJSON when toggled on
-  useEffect(() => {
-    if (!overlays.facilities || facilitiesGeoJSON) return;
-
-    if (DEMO_MODE) {
-      Promise.resolve().then(() => setFacilitiesGeoJSON(MOCK_FACILITIES_GEOJSON));
-      return;
-    }
-
-    fetch("/api/overlays/facilities")
-      .then((r) => r.json())
-      .then(setFacilitiesGeoJSON)
-      .catch(console.error);
-  }, [overlays.facilities, facilitiesGeoJSON]);
-
-  // Fetch air quality GeoJSON when toggled on
-  useEffect(() => {
-    if (!overlays.airQuality || airQualityGeoJSON) return;
-
-    if (DEMO_MODE) {
-      Promise.resolve().then(() => setAirQualityGeoJSON(MOCK_AIR_QUALITY_GEOJSON));
-      return;
-    }
-
-    fetch("/api/overlays/air-quality")
-      .then((r) => r.json())
-      .then(setAirQualityGeoJSON)
-      .catch(console.error);
-  }, [overlays.airQuality, airQualityGeoJSON]);
-
-  // Fetch historical floods GeoJSON when toggled on
-  useEffect(() => {
-    if (!overlays.historicalFloods || historicalFloodsGeoJSON) return;
-
-    if (DEMO_MODE) {
-      Promise.resolve().then(() => setHistoricalFloodsGeoJSON(MOCK_HISTORICAL_FLOODS_GEOJSON));
-      return;
-    }
-
-    fetch("/api/overlays/historical-floods")
-      .then((r) => r.json())
-      .then(setHistoricalFloodsGeoJSON)
-      .catch(console.error);
-  }, [overlays.historicalFloods, historicalFloodsGeoJSON]);
+  // Labels of the switched-on overlays whose data could not be loaded
+  const unavailableOverlays = [
+    cancer.unavailable && "Cancer Risk",
+    flood.unavailable && "Flood Zones",
+    historicalFloods.unavailable && "Flood History",
+    facilities.unavailable && "Facilities",
+    airQuality.unavailable && "Air Quality",
+  ].filter((label): label is string => Boolean(label));
 
   const toggleOverlay = useCallback((layer: keyof OverlayState) => {
     setOverlays((prev) => ({ ...prev, [layer]: !prev[layer] }));
   }, []);
 
-  return { overlays, toggleOverlay, floodGeoJSON, cancerGeoJSON, facilitiesGeoJSON, airQualityGeoJSON, historicalFloodsGeoJSON, cancerType, setCancerType };
+  return {
+    overlays,
+    toggleOverlay,
+    floodGeoJSON: flood.geojson,
+    cancerGeoJSON: cancer.geojson,
+    facilitiesGeoJSON: facilities.geojson,
+    airQualityGeoJSON: airQuality.geojson,
+    historicalFloodsGeoJSON: historicalFloods.geojson,
+    unavailableOverlays,
+    cancerType,
+    setCancerType,
+  };
 }
