@@ -30,7 +30,8 @@ export default function FloodOverlay({ map, geojson }: FloodOverlayProps) {
     if (!data) return;
 
     if (!map.getSource(SOURCE_ID)) {
-      map.addSource(SOURCE_ID, { type: "geojson", data });
+      // Simplifying per zone would reopen gaps between neighbors
+      map.addSource(SOURCE_ID, { type: "geojson", data, tolerance: 0 });
       map.addLayer(
         {
           id: LAYER_ID,
