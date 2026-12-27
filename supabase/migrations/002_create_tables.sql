@@ -119,6 +119,27 @@ CREATE TABLE IF NOT EXISTS zip_cancer_data (
 CREATE INDEX IF NOT EXISTS idx_zip_cancer_zip ON zip_cancer_data(zip_code);
 CREATE INDEX IF NOT EXISTS idx_zip_cancer_type ON zip_cancer_data(cancer_type);
 
+-- Census-tract cancer data, one row per tract and cancer type
+CREATE TABLE IF NOT EXISTS tract_cancer_data (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  tract_geoid TEXT NOT NULL,
+  cancer_type TEXT NOT NULL,
+  year_start INTEGER NOT NULL,
+  year_end INTEGER NOT NULL,
+  sir NUMERIC,
+  observed_cases INTEGER,
+  expected_cases NUMERIC,
+  confidence_low NUMERIC,
+  confidence_high NUMERIC,
+  data_source TEXT DEFAULT 'HCPH_TX_CANCER_REGISTRY',
+  ingested_at TIMESTAMPTZ DEFAULT NOW(),
+  CONSTRAINT unique_tract_cancer_period UNIQUE (tract_geoid, cancer_type, year_start, year_end)
+);
+
+CREATE INDEX IF NOT EXISTS idx_tract_cancer_geoid ON tract_cancer_data(tract_geoid);
+CREATE INDEX IF NOT EXISTS idx_tract_cancer_type ON tract_cancer_data(cancer_type);
+CREATE INDEX IF NOT EXISTS idx_tract_cancer_years ON tract_cancer_data(year_start, year_end);
+
 -- Zip code geometries
 CREATE TABLE IF NOT EXISTS zip_geometries (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
