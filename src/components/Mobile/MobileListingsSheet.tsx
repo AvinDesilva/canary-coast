@@ -4,17 +4,21 @@ import { useState, useMemo } from "react";
 import type { CachedListing, ListingFilters } from "@/types/listing";
 import ListingCard from "@/components/Listings/ListingCard";
 import ListingFiltersPanel from "@/components/Listings/ListingFilters";
+import EmptyListings from "@/components/Listings/EmptyListings";
+import type { ListingsStatus } from "@/hooks/useMapListings";
 import { LoadingSkeleton } from "@/components/UI/LoadingOverlay";
 
 interface MobileListingsSheetProps {
   listings: CachedListing[];
   loading: boolean;
+  status: ListingsStatus;
   onSelectListing: (listing: CachedListing) => void;
 }
 
 export default function MobileListingsSheet({
   listings,
   loading,
+  status,
   onSelectListing,
 }: MobileListingsSheetProps) {
   const [open, setOpen] = useState(false);
@@ -34,6 +38,9 @@ export default function MobileListingsSheet({
       return true;
     });
   }, [listings, filters]);
+
+  // Only claim a count when an area has actually been searched
+  const showCount = listings.length > 0 || (status === "ready" && !loading);
 
   return (
     <div className="md:hidden">
@@ -71,7 +78,7 @@ export default function MobileListingsSheet({
         {/* Sheet header */}
         <div className="flex items-center justify-between px-4 py-3 border-b-2 border-sapphire-sky flex-shrink-0">
           <h2 className="font-fraunces text-lg font-bold text-alice-blue">
-            {filtered.length} Listings
+            {showCount ? `${filtered.length} Listings` : "Listings"}
           </h2>
           <button
             onClick={() => setOpen(false)}
@@ -94,14 +101,7 @@ export default function MobileListingsSheet({
           {loading ? (
             <LoadingSkeleton count={3} />
           ) : filtered.length === 0 ? (
-            <div className="text-center py-8">
-              <div className="font-fraunces text-xl font-bold text-alice-blue/40 mb-2">
-                No listings found
-              </div>
-              <div className="text-xs text-alice-blue/30">
-                Try adjusting your filters or panning the map
-              </div>
-            </div>
+            <EmptyListings status={listings.length > 0 ? "ready" : status} />
           ) : (
             filtered.map((listing, i) => (
               <ListingCard
