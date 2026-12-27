@@ -183,7 +183,7 @@ Usage: Navigation items, button text, interactive labels
 ### Geographic / Cartography Layout
 - **Map Container:** High-contrast Alice Blue background, 2px Twilight Indigo border
 - **Base Tiles:** Mapbox dark style, already neutral gray. Never put a CSS filter on the map canvas: it grays out the overlays and pins too
-- **Overlay Zones:** Colors and opacities live in `src/lib/constants.ts` (`FLOOD_ZONE_STYLES`, `CANCER_RATE_STEPS`). Higher hazard is brighter on the dark map
+- **Overlay Zones:** Colors and opacities live in `src/lib/constants.ts` (`FLOOD_ZONE_STYLES`, `CANCER_RATE_GRADIENT`). Higher hazard is brighter on the dark map
 - **Interaction Points:** Circular badges (Emerald for safe, Fresh Sky for data points)
 - **Legend:** Minimal text, bold color blocks; positioned asymmetrically outside the map
 

@@ -51,34 +51,34 @@ export const SAFETY_BANDS: SafetyBand[] = [
 // match what the semi-transparent map fills look like.
 export const MAP_LAND_COLOR = "#292929";
 
-// Cancer overlay steps, by SIR (1.0 = Texas average). `min` is where a step starts.
-// Colors diverge from a neutral middle and avoid red and green, because a rate is
-// not a verdict on safety. Checked against simulated color blindness: keep the
-// hues and opacities together when changing them.
-export const CANCER_RATE_STEPS = [
-  { min: 0,    label: "More than 20% below",   color: "#1F8FB0", opacity: 0.7 },
-  { min: 0.8,  label: "10–20% below",          color: "#1F8FB0", opacity: 0.4 },
-  { min: 0.9,  label: "Within 10% of average", color: "#64748b", opacity: 0.15 },
-  { min: 1.1,  label: "10–25% above",          color: "#D9954A", opacity: 0.45 },
-  { min: 1.25, label: "More than 25% above",   color: "#F0BC78", opacity: 0.72 },
+// Place and street names: light text with a dark outline reads on every overlay color.
+export const MAP_LABEL_COLOR = "#F1F5FB";
+export const MAP_LABEL_HALO_COLOR = "#1B1F3A";
+
+// Cancer overlay gradient, by SIR (1.0 = Texas average). One hue family, brighter for
+// higher rates, because dark colors sink into the dark base map. Rates beyond the
+// ends keep the end color.
+export const CANCER_RATE_GRADIENT = [
+  { sir: 0.6, color: "#2E2A6B" },
+  { sir: 0.8, color: "#4640A0" },
+  { sir: 1.0, color: "#6F6BD8" },
+  { sir: 1.2, color: "#A5A4F5" },
+  { sir: 1.5, color: "#E0E7FF" },
 ] as const;
+export const CANCER_RATE_OPACITY = 0.6;
 
 // Flood zones drawn on the map, most hazardous first. Higher hazard is brighter.
 // Minimal-risk zones are left out on purpose: they cover most of the county.
-// `stripeGap` (CSS px) is set for zones that also show, as stripes, over cancer rates.
 export const FLOOD_ZONE_STYLES = [
-  { level: "very_high", label: "100-year, coastal waves", color: "#D6DEE9", opacity: 0.75, stripeGap: 2.5 },
-  { level: "high",      label: "100-year flood zone",     color: "#3BADF6", opacity: 0.6,  stripeGap: 4 },
-  { level: "moderate",  label: "500-year flood zone",     color: "#3A70BA", opacity: 0.45, stripeGap: null },
+  { level: "very_high", label: "100-year, coastal waves", color: "#D6DEE9", opacity: 0.75 },
+  { level: "high",      label: "100-year flood zone",     color: "#3BADF6", opacity: 0.6 },
+  { level: "moderate",  label: "500-year flood zone",     color: "#3A70BA", opacity: 0.45 },
 ] as const satisfies readonly {
   level: FloodRiskLevel;
   label: string;
   color: string;
   opacity: number;
-  stripeGap: number | null;
 }[];
-
-export const FLOOD_STRIPE_COLOR = "#D6DEE9";
 
 export const CANCER_TYPES = [
   { value: "overall",  label: "All Cancers" },

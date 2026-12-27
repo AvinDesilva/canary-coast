@@ -7,6 +7,7 @@ import {
   HARRIS_COUNTY_BOUNDS,
   DEFAULT_ZOOM,
 } from "@/lib/constants";
+import { brightenBaseLabels } from "@/lib/map-layers";
 import type { BoundingBox } from "@/types/geo";
 import type { CachedListing } from "@/types/listing";
 import type { CancerTypeValue } from "@/lib/constants";
@@ -84,6 +85,7 @@ export default function MapContainer({
     m.addControl(new mapboxgl.NavigationControl(), "bottom-right");
 
     m.on("load", () => {
+      brightenBaseLabels(m);
       setMapInstance(m);
       const loadBounds = m.getBounds();
       if (!loadBounds) return;
@@ -164,7 +166,7 @@ export default function MapContainer({
               onSelect={onSelectListing}
             />
           )}
-          {overlays.flood && <FloodOverlay map={mapInstance} geojson={floodGeoJSON} striped={overlays.cancer} />}
+          {overlays.flood && <FloodOverlay map={mapInstance} geojson={floodGeoJSON} />}
           {overlays.historicalFloods && <HistoricalFloodOverlay map={mapInstance} geojson={historicalFloodsGeoJSON} />}
           {overlays.cancer && <CancerOverlay map={mapInstance} geojson={cancerGeoJSON} cancerType={cancerType} />}
           {overlays.facilities && <FacilityOverlay map={mapInstance} geojson={facilitiesGeoJSON} />}
