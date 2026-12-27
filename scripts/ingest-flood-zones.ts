@@ -96,7 +96,18 @@ async function main() {
     );
   }
 
-  console.log(`Done. Stored ${rows.length} flood zones and removed ${removed} old ones.`);
+  console.log(`Stored ${rows.length} flood zones and removed ${removed} old ones.`);
+
+  // The map draws a simplified copy, which has to be rebuilt from the new zones
+  const { error: overlayError } = await supabase.rpc("refresh_flood_overlay" as never);
+  if (overlayError) {
+    throw new Error(
+      `Zones are stored, but the map overlay is out of date: ${overlayError.message}. ` +
+        "Run SELECT refresh_flood_overlay(); in the Supabase SQL editor."
+    );
+  }
+
+  console.log("Done. Map overlay rebuilt.");
 }
 
 // A few zones are over 2 MB on their own, so batch by size as well as by count
