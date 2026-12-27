@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
-import { MIN_CANCER_CASES } from "@/lib/constants";
-import type { TractCancerResponse } from "@/types/safety";
+import { groupCancerRates } from "@/lib/cancer";
 
 /**
  * Published cancer SIRs by type for one census tract.
@@ -41,14 +40,6 @@ export async function GET(
     );
   }
 
-  const isReportable = (row: (typeof data)[number]) =>
-    row.sir !== null && (row.observed_cases ?? 0) >= MIN_CANCER_CASES;
-
-  const body: TractCancerResponse = {
-    rates: data.filter(isReportable),
-    withheld_types: data
-      .filter((row) => !isReportable(row))
-      .map((row) => row.cancer_type),
-  };
+  const body = groupCancerRates(data);
   return NextResponse.json(body);
 }

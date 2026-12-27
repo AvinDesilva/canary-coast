@@ -12,6 +12,7 @@ import {
 } from "recharts";
 import { DEMO_MODE, MIN_CANCER_CASES } from "@/lib/constants";
 import { MOCK_ZIP_CANCER_DATA } from "@/lib/mock-data";
+import { groupCancerRates } from "@/lib/cancer";
 import { useTractCancer, type TractCancerState } from "@/hooks/useTractCancer";
 
 interface CancerTrendProps {
@@ -25,9 +26,9 @@ const formatType = (type: string) => {
 };
 
 const getBarColor = (sir: number) => {
-  if (sir < 0.8) return "#93c5fd";
-  if (sir <= 1.2) return "#a78bfa";
-  return "#7c3aed";
+  if (sir < 0.8) return "var(--color-score-excellent)";
+  if (sir <= 1.2) return "var(--color-score-fair)";
+  return "var(--color-score-high-risk)";
 };
 
 const STATUS_MESSAGES = {
@@ -41,12 +42,11 @@ export default function CancerTrend({ tractGeoid, zipCode }: CancerTrendProps) {
   const state: TractCancerState = DEMO_MODE
     ? {
         status: "ready",
-        data: {
-          rates: MOCK_ZIP_CANCER_DATA.filter(
+        data: groupCancerRates(
+          MOCK_ZIP_CANCER_DATA.filter(
             (d) => d.zip_code === zipCode && d.cancer_type !== "all"
-          ),
-          withheld_types: [],
-        },
+          )
+        ),
       }
     : fetched;
 
@@ -58,8 +58,8 @@ export default function CancerTrend({ tractGeoid, zipCode }: CancerTrendProps) {
     );
   }
 
-  const { rates, withheld_types } = state.data;
-  if (!rates.length && !withheld_types.length) {
+  const { rates, withheld_types, unavailable_types } = state.data;
+  if (!rates.length && !withheld_types.length && !unavailable_types.length) {
     return (
       <div className="text-alice-blue/60 text-xs py-4">
         {STATUS_MESSAGES.no_tract}
@@ -128,6 +128,12 @@ export default function CancerTrend({ tractGeoid, zipCode }: CancerTrendProps) {
         <div className="text-alice-blue/60 text-xs mt-2">
           Fewer than {MIN_CANCER_CASES} cases, too few for a reliable rate:{" "}
           {withheld_types.map((t) => t.replace(/_/g, " ")).join(", ")}.
+        </div>
+      )}
+      {unavailable_types.length > 0 && (
+        <div className="text-alice-blue/60 text-xs mt-2">
+          No published figure:{" "}
+          {unavailable_types.map((t) => t.replace(/_/g, " ")).join(", ")}.
         </div>
       )}
     </div>

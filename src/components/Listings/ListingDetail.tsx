@@ -208,6 +208,7 @@ export default function ListingDetail({
         {/* Cancer Trend */}
         <div className="border-2 border-sapphire-sky p-4">
           <CancerTrend
+            key={listing.external_id}
             tractGeoid={listing.cancer_tract_geoid}
             zipCode={listing.zipcode}
           />

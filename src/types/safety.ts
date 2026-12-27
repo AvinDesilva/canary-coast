@@ -68,4 +68,6 @@ export interface TractCancerResponse {
   rates: CancerTypeRate[];
   /** Cancer types with too few cases to report a rate */
   withheld_types: string[];
+  /** Cancer types with no published figure */
+  unavailable_types: string[];
 }
