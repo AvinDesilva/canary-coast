@@ -39,16 +39,23 @@ export async function GET(req: NextRequest) {
     await recordRequest(supabase);
 
     // Compute safety score from PostGIS
-    const { data: safety } = await supabase.rpc("get_safety_at_point", {
+    const { data: safety, error: safetyError } = await supabase.rpc("get_safety_at_point", {
       lat: property.latitude,
       lng: property.longitude,
     });
 
+    // Still return the property when the lookup fails, but without a score:
+    // computeSafetyScore(null, null) would yield a plausible-looking 50.
+    if (safetyError) console.error("Safety lookup error:", safetyError);
+
     const safetyRow = safety?.[0];
-    const scores = computeSafetyScore(
-      safetyRow?.cancer_sir ?? null,
-      (safetyRow?.flood_risk as FloodRiskLevel) ?? null
-    );
+    const scores = safetyRow?.cancer_tract_geoid
+      ? computeSafetyScore(
+          safetyRow.cancer_sir ?? null,
+          (safetyRow.flood_risk as FloodRiskLevel) ?? null,
+          safetyRow.flood_event_count ?? null
+        )
+      : null;
 
     // Get most recent tax assessment value as price proxy
     const taxAssessments = property.taxAssessments ?? {};
@@ -83,7 +90,7 @@ export async function GET(req: NextRequest) {
       cancer_sir: safetyRow?.cancer_sir ?? null,
       flood_zone_code: safetyRow?.flood_zone ?? null,
       flood_risk_level: safetyRow?.flood_risk ?? null,
-      safety_score: scores.total,
+      safety_score: scores?.total ?? null,
       fetched_at: new Date().toISOString(),
       expires_at: new Date(Date.now() + 86400000).toISOString(),
       prev_price: null,

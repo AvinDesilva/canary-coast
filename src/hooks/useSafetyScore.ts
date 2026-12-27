@@ -29,12 +29,19 @@ export function useSafetyScore(lat: number | null, lng: number | null) {
 
     setLoading(true);
     fetch(`/api/safety?lat=${lat}&lng=${lng}`)
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error(`Safety lookup failed: ${res.status}`);
+        return res.json();
+      })
       .then((data: SafetyScore) => {
         cache.current.set(key, data);
         setScore(data);
       })
-      .catch(console.error)
+      .catch((err) => {
+        console.error(err);
+        // Don't leave the previous location's score showing for this one
+        setScore(null);
+      })
       .finally(() => setLoading(false));
   }, [lat, lng]);
 

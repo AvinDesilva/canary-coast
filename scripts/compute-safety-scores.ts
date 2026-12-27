@@ -42,12 +42,20 @@ async function main() {
 
   let updated = 0;
   for (const listing of listings) {
-    const { data: safety } = await supabase.rpc("get_safety_at_point", {
+    const { data: safety, error: safetyError } = await supabase.rpc("get_safety_at_point", {
       lat: listing.latitude,
       lng: listing.longitude,
     });
 
+    if (safetyError) {
+      console.error(`Lookup failed for ${listing.id}:`, safetyError.message);
+      continue;
+    }
+
+    // Leave the score null when there is no data, rather than storing a neutral 50
     const row = safety?.[0];
+    if (!row?.cancer_tract_geoid) continue;
+
     const cancerSIR = row?.cancer_sir;
     const floodRisk = row?.flood_risk;
     const floodEventCount = row?.flood_event_count;
