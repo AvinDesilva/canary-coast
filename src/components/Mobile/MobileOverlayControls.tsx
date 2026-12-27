@@ -65,7 +65,7 @@ export default function MobileOverlayControls({
   ];
 
   return (
-    <div className="md:hidden fixed right-4 z-40 flex flex-col gap-2 items-end" style={{ top: "calc(max(env(safe-area-inset-top, 0.75rem), 0.75rem) + 3.5rem)" }}>
+    <div className="md:hidden absolute top-3 right-4 z-40 flex flex-col gap-2 items-end">
       {/* Layers button */}
       <div ref={layersRef} className="flex flex-col items-end gap-2">
         <button
@@ -89,7 +89,7 @@ export default function MobileOverlayControls({
 
         {/* Layers dropdown */}
         {showLayers && (
-          <div className="bg-dusk-blue border-2 border-sapphire-sky min-w-[180px] py-1">
+          <div className="bg-dusk-blue border-2 border-sapphire-sky min-w-[180px] py-1 max-h-[calc(100dvh-9.5rem)] overflow-y-auto">
             {OVERLAY_ITEMS.map(({ key, label }) => (
               <div key={key}>
                 <button

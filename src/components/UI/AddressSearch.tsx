@@ -46,8 +46,8 @@ export default function AddressSearch({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex items-center gap-2 w-full min-w-0">
-      <div className="flex-1 relative min-w-0">
+    <form onSubmit={handleSubmit} className="flex flex-wrap items-center gap-2 w-full min-w-0">
+      <div className="flex-1 min-w-0">
         <input
           type="text"
           value={address}
@@ -56,18 +56,13 @@ export default function AddressSearch({
             if (error) setError(null);
           }}
           placeholder="Search any address..."
-          className="w-full px-3 py-1.5 text-xs bg-dusk-blue border-2 border-sapphire-sky text-alice-blue placeholder-alice-blue/30 focus:outline-none focus:border-fresh-sky transition-colors"
+          className="w-full px-3 py-1.5 pointer-coarse:min-h-11 text-xs bg-dusk-blue border-2 border-sapphire-sky text-alice-blue placeholder-alice-blue/30 focus:outline-none focus:border-fresh-sky transition-colors"
         />
-        {error && (
-          <div className="absolute top-full left-0 mt-1 text-xs text-red-400 whitespace-nowrap z-10">
-            {error}
-          </div>
-        )}
       </div>
       <button
         type="submit"
         disabled={loading || !address.trim()}
-        className="px-3 py-1.5 text-xs font-semibold uppercase tracking-wider border-2 border-fresh-sky bg-fresh-sky text-twilight-indigo disabled:opacity-40 disabled:cursor-not-allowed transition-opacity flex items-center justify-center"
+        className="px-3 py-1.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11 text-xs font-semibold uppercase tracking-wider border-2 border-fresh-sky bg-fresh-sky text-twilight-indigo disabled:opacity-40 disabled:cursor-not-allowed transition-opacity flex items-center justify-center"
         aria-label="Search"
       >
         {/* Desktop: text label */}
@@ -91,6 +86,12 @@ export default function AddressSearch({
         <span className="text-xs text-yellow-400/70" title="Rentcast API calls remaining this month">
           {remainingRequests} left
         </span>
+      )}
+      {/* On its own line, so it never covers the layer buttons below */}
+      {error && (
+        <p role="alert" className="basis-full text-xs text-red-400">
+          {error}
+        </p>
       )}
     </form>
   );

@@ -23,17 +23,19 @@ export default function Header({
   onCancerTypeChange,
 }: HeaderProps) {
   return (
-    <header className="flex items-center gap-3 px-3 md:gap-4 md:px-6 pt-safe pb-3 md:py-3 bg-twilight-indigo border-b-2 border-sapphire-sky z-50 relative overflow-hidden">
+    // Wraps instead of squeezing: when the toggles don't fit beside the search box
+    // they drop to their own row, whatever the font or screen width.
+    <header className="flex flex-wrap items-center gap-x-3 gap-y-2 xl:gap-x-4 px-safe pt-safe pb-3 bg-twilight-indigo border-b-2 border-sapphire-sky z-50 relative">
       <h1 className="font-fraunces text-lg md:text-xl font-bold text-alice-blue tracking-tight flex-shrink-0">
         Canary Coast
       </h1>
-      <div className="flex-1 min-w-0">
+      <div className="flex-1 min-w-0 md:basis-72">
         <AddressSearch
           onPropertyFound={onPropertyFound}
           remainingRequests={remainingRequests}
         />
       </div>
-      <nav className="hidden md:flex gap-4 flex-shrink-0 items-center">
+      <nav className="hidden md:flex flex-wrap gap-1.5 lg:gap-2 xl:gap-3 items-center" aria-label="Map layers">
         <ToggleButton
           active={overlays.listings}
           onClick={() => onToggleOverlay("listings")}
@@ -73,9 +75,10 @@ export default function Header({
           </ToggleButton>
           {overlays.cancer && (
             <select
+              aria-label="Cancer type"
               value={cancerType}
               onChange={(e) => onCancerTypeChange(e.target.value as CancerTypeValue)}
-              className="bg-dusk-blue text-alice-blue border-2 border-sapphire-sky text-xs font-semibold uppercase tracking-wider px-2 py-1.5 focus:outline-none focus:border-fresh-sky"
+              className="bg-dusk-blue text-alice-blue border-2 border-sapphire-sky text-xs font-semibold uppercase tracking-wide lg:tracking-wider w-24 min-[800px]:w-auto px-2 py-1.5 pointer-coarse:min-h-11 focus:outline-none focus:border-fresh-sky"
             >
               {CANCER_TYPES.map((t) => (
                 <option key={t.value} value={t.value}>
@@ -102,7 +105,8 @@ function ToggleButton({
   return (
     <button
       onClick={onClick}
-      className={`px-3 py-1.5 text-xs font-semibold uppercase tracking-wider border-2 transition-all duration-200 ${
+      aria-pressed={active}
+      className={`px-2 lg:px-3 py-1.5 pointer-coarse:min-h-11 whitespace-nowrap text-xs font-semibold uppercase tracking-wide lg:tracking-wider border-2 transition-all duration-200 ${
         active
           ? "bg-fresh-sky text-twilight-indigo border-fresh-sky"
           : "bg-transparent text-alice-blue border-sapphire-sky hover:border-fresh-sky hover:text-fresh-sky"

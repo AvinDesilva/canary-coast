@@ -65,7 +65,7 @@ export default function Home() {
           cancerType={cancerType}
           onCancerTypeChange={setCancerType}
         />
-        <div className="flex-1 flex overflow-hidden min-h-0">
+        <div className="flex-1 flex overflow-hidden min-h-0 pl-[env(safe-area-inset-left)]">
           {/* Desktop only: left listings panel */}
           <div className="hidden md:contents">
             <ListingPanel

@@ -61,6 +61,16 @@ body {
 .pt-safe {
   padding-top: max(env(safe-area-inset-top, 0.75rem), 0.75rem);
 }
+.px-safe {
+  padding-left: max(env(safe-area-inset-left, 0px), 0.75rem);
+  padding-right: max(env(safe-area-inset-right, 0px), 0.75rem);
+}
+@media (width >= 80rem) {
+  .px-safe {
+    padding-left: max(env(safe-area-inset-left, 0px), 1.5rem);
+    padding-right: max(env(safe-area-inset-right, 0px), 1.5rem);
+  }
+}
 .pb-safe {
   padding-bottom: max(env(safe-area-inset-bottom, 0px), 0px);
 }
