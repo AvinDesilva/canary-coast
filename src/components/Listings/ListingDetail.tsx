@@ -24,7 +24,15 @@ export default function ListingDetail({
   const [cancerData, setCancerData] = useState<ZipCancerRecord[]>(
     DEMO_MODE ? MOCK_ZIP_CANCER_DATA : []
   );
-  const [floodHistory, setFloodHistory] = useState<HistoricalFloodInfo | null>(null);
+  // Keyed by location so one property's history is never shown for another
+  const floodKey = `${listing.latitude},${listing.longitude}`;
+  const [floodResult, setFloodResult] = useState<{
+    key: string;
+    info: HistoricalFloodInfo | null;
+  } | null>(null);
+  const floodLoaded = floodResult?.key === floodKey;
+  const floodHistory = floodLoaded ? floodResult.info : null;
+  const floodUnavailable = floodLoaded && floodHistory === null;
 
   const scores = computeSafetyScore(
     listing.cancer_sir,
@@ -51,11 +59,22 @@ export default function ListingDetail({
 
   useEffect(() => {
     if (DEMO_MODE) return;
+    let cancelled = false;
     fetch(`/api/historical-floods?lat=${listing.latitude}&lng=${listing.longitude}`)
-      .then((r) => r.json())
-      .then((json: HistoricalFloodInfo) => setFloodHistory(json))
-      .catch(() => {});
-  }, [listing.latitude, listing.longitude]);
+      .then((r) => {
+        if (!r.ok) throw new Error(`Flood history lookup failed: ${r.status}`);
+        return r.json();
+      })
+      .then((info: HistoricalFloodInfo) => {
+        if (!cancelled) setFloodResult({ key: floodKey, info });
+      })
+      .catch(() => {
+        if (!cancelled) setFloodResult({ key: floodKey, info: null });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [listing.latitude, listing.longitude, floodKey]);
 
   return (
     <>
@@ -151,17 +170,31 @@ export default function ListingDetail({
               </div>
             </div>
           </div>
-          <SafetyBreakdown
-            cancerScore={scores.cancer}
-            floodScore={scores.flood}
-          />
+          {listing.safety_score === null ? (
+            <div className="text-xs text-alice-blue/70">
+              Safety data could not be found for this address, so no score is shown.
+            </div>
+          ) : (
+            <>
+              <SafetyBreakdown
+                cancerScore={scores.cancer}
+                floodScore={scores.flood}
+              />
+              {!listing.flood_risk_level && (
+                <div className="text-xs text-alice-blue/70 mt-3">
+                  No FEMA flood zone data at this location. The score uses a neutral
+                  placeholder for that part.
+                </div>
+              )}
+            </>
+          )}
         </div>
 
         {/* Air Quality */}
         <AirQualityCard lat={listing.latitude} lng={listing.longitude} />
 
         {/* Flood Info */}
-        {(listing.flood_zone_code || floodHistory) && (
+        {(listing.flood_zone_code || floodLoaded) && (
           <div className="border-2 border-sapphire-sky p-4 flex flex-col gap-3">
             {listing.flood_zone_code && (
               <div>
@@ -203,6 +236,16 @@ export default function ListingDetail({
                   {floodHistory.allison > 0 && (
                     <FloodEventRow label="Tropical Storm Allison (2001)" count={floodHistory.allison} />
                   )}
+                </div>
+              </div>
+            )}
+            {floodUnavailable && (
+              <div>
+                <div className="text-xs font-semibold uppercase tracking-wider text-alice-blue/60 mb-1">
+                  Historical Flooding
+                </div>
+                <div className="text-xs text-alice-blue/70">
+                  Flood history is unavailable for this location
                 </div>
               </div>
             )}

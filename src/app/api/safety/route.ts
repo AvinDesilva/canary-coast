@@ -44,6 +44,13 @@ export async function GET(req: NextRequest) {
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const row = (data as any)?.[0];
+    if (!row?.cancer_tract_geoid) {
+      return NextResponse.json(
+        { error: "No safety data for this location" },
+        { status: 404 }
+      );
+    }
+
     const scores = computeSafetyScore(
       row?.cancer_sir ?? null,
       (row?.flood_risk as FloodRiskLevel) ?? null,
