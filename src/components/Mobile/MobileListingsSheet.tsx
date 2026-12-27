@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import type { CachedListing, ListingFilters } from "@/types/listing";
 import ListingCard from "@/components/Listings/ListingCard";
 import ListingFiltersPanel from "@/components/Listings/ListingFilters";
@@ -9,7 +9,12 @@ import type { ListingsStatus } from "@/hooks/useMapListings";
 import { LoadingSkeleton } from "@/components/UI/LoadingOverlay";
 
 interface MobileListingsSheetProps {
+  /** Listings that pass the filters; the map shows the same ones */
   listings: CachedListing[];
+  /** Number of loaded listings before filtering */
+  totalCount: number;
+  filters: ListingFilters;
+  onFiltersChange: (filters: ListingFilters) => void;
   loading: boolean;
   status: ListingsStatus;
   onSelectListing: (listing: CachedListing) => void;
@@ -17,30 +22,17 @@ interface MobileListingsSheetProps {
 
 export default function MobileListingsSheet({
   listings,
+  totalCount,
+  filters,
+  onFiltersChange,
   loading,
   status,
   onSelectListing,
 }: MobileListingsSheetProps) {
   const [open, setOpen] = useState(false);
-  const [filters, setFilters] = useState<ListingFilters>({});
-
-  const filtered = useMemo(() => {
-    return listings.filter((l) => {
-      if (filters.priceMin && l.price && l.price < filters.priceMin) return false;
-      if (filters.priceMax && l.price && l.price > filters.priceMax) return false;
-      if (filters.bedroomsMin && l.bedrooms && l.bedrooms < filters.bedroomsMin) return false;
-      if (
-        filters.safetyScoreMin &&
-        l.safety_score !== null &&
-        l.safety_score < filters.safetyScoreMin
-      )
-        return false;
-      return true;
-    });
-  }, [listings, filters]);
 
   // Only claim a count when an area has actually been searched
-  const showCount = listings.length > 0 || (status === "ready" && !loading);
+  const showCount = totalCount > 0 || (status === "ready" && !loading);
 
   return (
     <div className="md:hidden">
@@ -78,7 +70,7 @@ export default function MobileListingsSheet({
         {/* Sheet header */}
         <div className="flex items-center justify-between px-4 py-3 border-b-2 border-sapphire-sky flex-shrink-0">
           <h2 className="font-fraunces text-lg font-bold text-alice-blue">
-            {showCount ? `${filtered.length} Listings` : "Listings"}
+            {showCount ? `${listings.length} Listings` : "Listings"}
           </h2>
           <button
             onClick={() => setOpen(false)}
@@ -93,17 +85,17 @@ export default function MobileListingsSheet({
 
         {/* Filters */}
         <div className="flex-shrink-0">
-          <ListingFiltersPanel filters={filters} onChange={setFilters} />
+          <ListingFiltersPanel filters={filters} onChange={onFiltersChange} />
         </div>
 
         {/* Listing cards */}
         <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3 pb-safe">
           {loading ? (
             <LoadingSkeleton count={3} />
-          ) : filtered.length === 0 ? (
-            <EmptyListings status={listings.length > 0 ? "ready" : status} />
+          ) : listings.length === 0 ? (
+            <EmptyListings status={totalCount > 0 ? "ready" : status} />
           ) : (
-            filtered.map((listing, i) => (
+            listings.map((listing, i) => (
               <ListingCard
                 key={listing.external_id}
                 listing={listing}

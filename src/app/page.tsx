@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useMemo, useRef } from "react";
 import dynamic from "next/dynamic";
 import type { BoundingBox } from "@/types/geo";
-import type { CachedListing } from "@/types/listing";
+import type { CachedListing, ListingFilters } from "@/types/listing";
 import Header from "@/components/UI/Header";
 import ErrorBoundary from "@/components/UI/ErrorBoundary";
 import ListingPanel from "@/components/Listings/ListingPanel";
@@ -13,6 +13,7 @@ import MapDataNotice from "@/components/Map/MapDataNotice";
 import MobileOverlayControls from "@/components/Mobile/MobileOverlayControls";
 import MobileListingsSheet from "@/components/Mobile/MobileListingsSheet";
 import { DEFAULT_ZOOM } from "@/lib/constants";
+import { filterListings } from "@/lib/listing-filters";
 import { useMapListings } from "@/hooks/useMapListings";
 import { useMapOverlays } from "@/hooks/useMapOverlays";
 
@@ -30,6 +31,10 @@ export default function Home() {
 
   const { overlays, toggleOverlay, floodGeoJSON, cancerGeoJSON, facilitiesGeoJSON, airQualityGeoJSON, historicalFloodsGeoJSON, unavailableOverlays, cancerType, setCancerType } = useMapOverlays();
   const { listings, loading, status } = useMapListings(bounds, zoom, setRemainingRequests);
+
+  // Filtered once here so the map pins always match the listings panel
+  const [filters, setFilters] = useState<ListingFilters>({});
+  const visibleListings = useMemo(() => filterListings(listings, filters), [listings, filters]);
 
   const handleBoundsChange = useCallback((newBounds: BoundingBox, newZoom: number) => {
     setBounds(newBounds);
@@ -69,7 +74,10 @@ export default function Home() {
           {/* Desktop only: left listings panel */}
           <div className="hidden md:contents">
             <ListingPanel
-              listings={listings}
+              listings={visibleListings}
+              totalCount={listings.length}
+              filters={filters}
+              onFiltersChange={setFilters}
               loading={loading}
               status={status}
               onSelectListing={handleSelectListing}
@@ -77,7 +85,7 @@ export default function Home() {
           </div>
           <div className="flex-1 relative h-full min-h-0">
             <MapContainer
-              listings={listings}
+              listings={visibleListings}
               loading={loading}
               overlays={overlays}
               floodGeoJSON={floodGeoJSON ?? undefined}
@@ -101,7 +109,10 @@ export default function Home() {
             />
             {/* Mobile: bottom sheet listings */}
             <MobileListingsSheet
-              listings={listings}
+              listings={visibleListings}
+              totalCount={listings.length}
+              filters={filters}
+              onFiltersChange={setFilters}
               loading={loading}
               status={status}
               onSelectListing={handleSelectListing}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type mapboxgl from "mapbox-gl";
 import type { CachedListing } from "@/types/listing";
 import { MAPBOX_SCORE_INTERPOLATION, UNSCORED_PIN_COLOR } from "@/lib/constants";
@@ -49,6 +49,26 @@ function loadSdfImage(
   img.src = `data:image/svg+xml;base64,${btoa(svgString)}`;
 }
 
+function toGeoJSON(listings: CachedListing[]): GeoJSON.FeatureCollection {
+  return {
+    type: "FeatureCollection",
+    features: listings.map((l) => ({
+      type: "Feature" as const,
+      properties: {
+        external_id: l.external_id,
+        safety_score: l.safety_score,
+        price: l.price,
+        address: l.address,
+        price_flag: l.price_flag ?? "none",
+      },
+      geometry: {
+        type: "Point" as const,
+        coordinates: [l.longitude, l.latitude],
+      },
+    })),
+  };
+}
+
 interface ListingMarkersProps {
   map: mapboxgl.Map;
   listings: CachedListing[];
@@ -60,38 +80,40 @@ export default function ListingMarkers({
   listings,
   onSelect,
 }: ListingMarkersProps) {
+  // Latest props, for the click handlers and the asynchronous layer setup
+  const listingsRef = useRef(listings);
+  const onSelectRef = useRef(onSelect);
+
+  // Update the pins in place: filters can change on every slider step, so the
+  // layers must not be rebuilt each time.
   useEffect(() => {
-    const geojson: GeoJSON.FeatureCollection = {
-      type: "FeatureCollection",
-      features: listings.map((l) => ({
-        type: "Feature" as const,
-        properties: {
-          external_id: l.external_id,
-          safety_score: l.safety_score,
-          price: l.price,
-          address: l.address,
-          price_flag: l.price_flag ?? "none",
-        },
-        geometry: {
-          type: "Point" as const,
-          coordinates: [l.longitude, l.latitude],
-        },
-      })),
-    };
+    listingsRef.current = listings;
+    onSelectRef.current = onSelect;
+    const source = map.getSource(SOURCE_ID) as mapboxgl.GeoJSONSource | undefined;
+    source?.setData(toGeoJSON(listings));
+  }, [map, listings, onSelect]);
 
-    const source = map.getSource(SOURCE_ID) as mapboxgl.GeoJSONSource;
-    if (source) {
-      source.setData(geojson);
-      return;
-    }
-
+  useEffect(() => {
     let loaded = 0;
     let aborted = false;
+
+    const handleClick = (e: mapboxgl.MapLayerMouseEvent) => {
+      const externalId = e.features?.[0]?.properties?.external_id;
+      const listing = listingsRef.current.find((l) => l.external_id === externalId);
+      if (listing) onSelectRef.current(listing);
+    };
+    const handleMouseEnter = () => {
+      map.getCanvas().style.cursor = "pointer";
+    };
+    const handleMouseLeave = () => {
+      map.getCanvas().style.cursor = "";
+    };
+
     const onImageReady = () => {
       if (++loaded < 2) return;
       if (aborted) return;
 
-      map.addSource(SOURCE_ID, { type: "geojson", data: geojson });
+      map.addSource(SOURCE_ID, { type: "geojson", data: toGeoJSON(listingsRef.current) });
 
       map.addLayer({
         id: LAYER_NORMAL,
@@ -125,29 +147,11 @@ export default function ListingMarkers({
         },
       });
 
-      const handleClick = (e: mapboxgl.MapLayerMouseEvent) => {
-        const feature = e.features?.[0];
-        if (!feature) return;
-        const externalId = feature.properties?.external_id;
-        const listing = listings.find((l) => l.external_id === externalId);
-        if (listing) onSelect(listing);
-      };
-
-      map.on("click", LAYER_NORMAL, handleClick);
-      map.on("click", LAYER_FLAGGED, handleClick);
-
-      map.on("mouseenter", LAYER_NORMAL, () => {
-        map.getCanvas().style.cursor = "pointer";
-      });
-      map.on("mouseleave", LAYER_NORMAL, () => {
-        map.getCanvas().style.cursor = "";
-      });
-      map.on("mouseenter", LAYER_FLAGGED, () => {
-        map.getCanvas().style.cursor = "pointer";
-      });
-      map.on("mouseleave", LAYER_FLAGGED, () => {
-        map.getCanvas().style.cursor = "";
-      });
+      for (const layer of [LAYER_NORMAL, LAYER_FLAGGED]) {
+        map.on("click", layer, handleClick);
+        map.on("mouseenter", layer, handleMouseEnter);
+        map.on("mouseleave", layer, handleMouseLeave);
+      }
     };
 
     loadSdfImage(map, "pin-normal", PIN_NORMAL_SVG, onImageReady);
@@ -156,15 +160,19 @@ export default function ListingMarkers({
     return () => {
       aborted = true;
       try {
-        if (map.getLayer(LAYER_FLAGGED)) map.removeLayer(LAYER_FLAGGED);
-        if (map.getLayer(LAYER_NORMAL)) map.removeLayer(LAYER_NORMAL);
+        for (const layer of [LAYER_NORMAL, LAYER_FLAGGED]) {
+          map.off("click", layer, handleClick);
+          map.off("mouseenter", layer, handleMouseEnter);
+          map.off("mouseleave", layer, handleMouseLeave);
+          if (map.getLayer(layer)) map.removeLayer(layer);
+        }
         if (map.getSource(SOURCE_ID)) map.removeSource(SOURCE_ID);
         // Images are intentionally kept — they are reused across re-renders
       } catch {
         // Map already removed by parent cleanup
       }
     };
-  }, [map, listings, onSelect]);
+  }, [map]);
 
   return null;
 }
