@@ -164,7 +164,7 @@ export default function MapContainer({
               onSelect={onSelectListing}
             />
           )}
-          {overlays.flood && <FloodOverlay map={mapInstance} geojson={floodGeoJSON} striped={overlays.cancer} />}
+          {overlays.flood && <FloodOverlay map={mapInstance} geojson={floodGeoJSON} />}
           {overlays.historicalFloods && <HistoricalFloodOverlay map={mapInstance} geojson={historicalFloodsGeoJSON} />}
           {overlays.cancer && <CancerOverlay map={mapInstance} geojson={cancerGeoJSON} cancerType={cancerType} />}
           {overlays.facilities && <FacilityOverlay map={mapInstance} geojson={facilitiesGeoJSON} />}
