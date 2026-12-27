@@ -56,7 +56,7 @@ export default function ListingPanel({
         <div className="flex flex-col items-center py-3 gap-3 h-full">
           <button
             onClick={() => setCollapsed(false)}
-            className="text-alice-blue/60 hover:text-fresh-sky transition-colors"
+            className="w-full h-11 -my-3 flex items-center justify-center text-alice-blue/60 hover:text-fresh-sky transition-colors"
             aria-label="Expand listings panel"
             title="Show listings"
           >
@@ -82,7 +82,7 @@ export default function ListingPanel({
             </h2>
             <button
               onClick={() => setCollapsed(true)}
-              className="text-alice-blue/60 hover:text-fresh-sky transition-colors"
+              className="w-11 h-11 -m-3 flex items-center justify-center text-alice-blue/60 hover:text-fresh-sky transition-colors"
               aria-label="Collapse listings panel"
               title="Hide listings"
             >

@@ -82,7 +82,7 @@ export default function ListingDetail({
         </h2>
         <button
           onClick={onClose}
-          className="text-xs font-semibold uppercase tracking-wider text-alice-blue/60 hover:text-fresh-sky transition-colors"
+          className="px-3 min-h-11 -mx-3 -my-3 text-xs font-semibold uppercase tracking-wider text-alice-blue/60 hover:text-fresh-sky transition-colors"
         >
           ← Back
         </button>

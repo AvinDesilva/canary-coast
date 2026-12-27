@@ -83,7 +83,7 @@ export default function MobileListingsSheet({
           <button
             onClick={() => setOpen(false)}
             aria-label="Close listings"
-            className="text-alice-blue/60 hover:text-fresh-sky transition-colors p-1"
+            className="text-alice-blue/60 hover:text-fresh-sky transition-colors w-11 h-11 -m-3 flex items-center justify-center"
           >
             <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
               <path d="M3 3l12 12M15 3L3 15" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
