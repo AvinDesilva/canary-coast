@@ -8,11 +8,19 @@ export const HARRIS_COUNTY_BOUNDS = {
   sw: { lng: -95.95, lat: 29.45 },
   ne: { lng: -94.9, lat: 30.15 },
 };
-export const DEFAULT_ZOOM = 10;
+// Minimum zoom level before listings are fetched. Below this, a single Rentcast
+// radius query can't meaningfully cover the viewport area.
+export const MIN_LISTINGS_ZOOM = 11;
+// Must stay at or above MIN_LISTINGS_ZOOM, or the site opens with no listings.
+export const DEFAULT_ZOOM = MIN_LISTINGS_ZOOM;
 
 export const LISTING_CACHE_TTL_HOURS = Number(
   process.env.LISTING_CACHE_TTL_HOURS || 168
 );
+
+// Minimum observed cases before a census tract's cancer SIR is shown. Matches the
+// 11-case cutoff in Harris County's own tract-level SIR maps.
+export const MIN_CANCER_CASES = 11;
 
 export const FLOOD_SCORE_MAP: Record<FloodRiskLevel, number> = {
   minimal: 100,
@@ -94,3 +102,7 @@ export const MAPBOX_SCORE_INTERPOLATION = [
   100,
   "#e0e7ff",
 ] as const;
+
+// Pin color for listings with no score. Kept off the score ramp so an unscored
+// listing can't be read as a low- or high-risk one.
+export const UNSCORED_PIN_COLOR = "#64748b";

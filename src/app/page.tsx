@@ -9,8 +9,10 @@ import ErrorBoundary from "@/components/UI/ErrorBoundary";
 import ListingPanel from "@/components/Listings/ListingPanel";
 import ListingDetail from "@/components/Listings/ListingDetail";
 import ScoreLegend from "@/components/Safety/ScoreLegend";
+import MapDataNotice from "@/components/Map/MapDataNotice";
 import MobileOverlayControls from "@/components/Mobile/MobileOverlayControls";
 import MobileListingsSheet from "@/components/Mobile/MobileListingsSheet";
+import { DEFAULT_ZOOM } from "@/lib/constants";
 import { useMapListings } from "@/hooks/useMapListings";
 import { useMapOverlays } from "@/hooks/useMapOverlays";
 
@@ -21,13 +23,13 @@ const MapContainer = dynamic(
 
 export default function Home() {
   const [bounds, setBounds] = useState<BoundingBox | null>(null);
-  const [zoom, setZoom] = useState<number>(10);
+  const [zoom, setZoom] = useState<number>(DEFAULT_ZOOM);
   const [selectedListing, setSelectedListing] = useState<CachedListing | null>(null);
   const [remainingRequests, setRemainingRequests] = useState<number | undefined>(undefined);
   const flyToRef = useRef<((lat: number, lng: number, zoom?: number) => void) | null>(null);
 
-  const { overlays, toggleOverlay, floodGeoJSON, cancerGeoJSON, facilitiesGeoJSON, airQualityGeoJSON, historicalFloodsGeoJSON, cancerType, setCancerType } = useMapOverlays();
-  const { listings, loading } = useMapListings(bounds, zoom, setRemainingRequests);
+  const { overlays, toggleOverlay, floodGeoJSON, cancerGeoJSON, facilitiesGeoJSON, airQualityGeoJSON, historicalFloodsGeoJSON, unavailableOverlays, cancerType, setCancerType } = useMapOverlays();
+  const { listings, loading, status } = useMapListings(bounds, zoom, setRemainingRequests);
 
   const handleBoundsChange = useCallback((newBounds: BoundingBox, newZoom: number) => {
     setBounds(newBounds);
@@ -69,6 +71,7 @@ export default function Home() {
             <ListingPanel
               listings={listings}
               loading={loading}
+              status={status}
               onSelectListing={handleSelectListing}
             />
           </div>
@@ -87,6 +90,7 @@ export default function Home() {
               onSelectListing={handleSelectListing}
               onFlyToReady={handleFlyToReady}
             />
+            <MapDataNotice unavailableOverlays={unavailableOverlays} />
             <ScoreLegend />
             {/* Mobile: floating overlay controls (layers + legend buttons) */}
             <MobileOverlayControls
@@ -99,6 +103,7 @@ export default function Home() {
             <MobileListingsSheet
               listings={listings}
               loading={loading}
+              status={status}
               onSelectListing={handleSelectListing}
             />
           </div>

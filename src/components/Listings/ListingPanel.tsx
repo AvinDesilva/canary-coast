@@ -4,17 +4,21 @@ import { useState, useMemo } from "react";
 import type { CachedListing, ListingFilters } from "@/types/listing";
 import ListingCard from "./ListingCard";
 import ListingFiltersPanel from "./ListingFilters";
+import EmptyListings from "@/components/Listings/EmptyListings";
+import type { ListingsStatus } from "@/hooks/useMapListings";
 import { LoadingSkeleton } from "@/components/UI/LoadingOverlay";
 
 interface ListingPanelProps {
   listings: CachedListing[];
   loading: boolean;
+  status: ListingsStatus;
   onSelectListing: (listing: CachedListing) => void;
 }
 
 export default function ListingPanel({
   listings,
   loading,
+  status,
   onSelectListing,
 }: ListingPanelProps) {
   const [filters, setFilters] = useState<ListingFilters>({});
@@ -37,6 +41,9 @@ export default function ListingPanel({
       return true;
     });
   }, [listings, filters]);
+
+  // Only claim a count when an area has actually been searched
+  const showCount = listings.length > 0 || (status === "ready" && !loading);
 
   return (
     <div
@@ -61,7 +68,7 @@ export default function ListingPanel({
             className="font-fraunces text-xs font-bold text-alice-blue/40 tracking-widest select-none"
             style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
           >
-            {filtered.length} LISTINGS
+            {showCount ? `${filtered.length} LISTINGS` : "LISTINGS"}
           </div>
         </div>
       )}
@@ -71,7 +78,7 @@ export default function ListingPanel({
         <>
           <div className="px-4 py-3 border-b-2 border-sapphire-sky flex items-center justify-between flex-shrink-0">
             <h2 className="font-fraunces text-lg font-bold text-alice-blue">
-              {filtered.length} Listings
+              {showCount ? `${filtered.length} Listings` : "Listings"}
             </h2>
             <button
               onClick={() => setCollapsed(true)}
@@ -91,14 +98,7 @@ export default function ListingPanel({
             {loading ? (
               <LoadingSkeleton count={4} />
             ) : filtered.length === 0 ? (
-              <div className="text-center py-8">
-                <div className="font-fraunces text-xl font-bold text-alice-blue/40 mb-2">
-                  No listings found
-                </div>
-                <div className="text-xs text-alice-blue/30">
-                  Try adjusting your filters or panning the map
-                </div>
-              </div>
+              <EmptyListings status={listings.length > 0 ? "ready" : status} />
             ) : (
               filtered.map((listing, i) => (
                 <ListingCard
