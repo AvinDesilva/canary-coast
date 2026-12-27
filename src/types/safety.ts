@@ -55,3 +55,17 @@ export interface ZipCancerRecord {
   confidence_low: number | null;
   confidence_high: number | null;
 }
+
+export interface CancerTypeRate {
+  cancer_type: string;
+  sir: number | null;
+  observed_cases: number | null;
+  confidence_low: number | null;
+  confidence_high: number | null;
+}
+
+export interface TractCancerResponse {
+  rates: CancerTypeRate[];
+  /** Cancer types with too few cases to report a rate */
+  withheld_types: string[];
+}

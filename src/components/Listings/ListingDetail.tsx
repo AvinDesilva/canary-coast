@@ -6,9 +6,8 @@ import { computeSafetyScore, getScoreBand } from "@/lib/safety";
 import SafetyBadge from "@/components/Safety/SafetyBadge";
 import SafetyBreakdown from "@/components/Safety/SafetyBreakdown";
 import CancerTrend from "@/components/Safety/CancerTrend";
-import { MOCK_ZIP_CANCER_DATA } from "@/lib/mock-data";
 import { DEMO_MODE } from "@/lib/constants";
-import type { FloodRiskLevel, ZipCancerRecord, HistoricalFloodInfo } from "@/types/safety";
+import type { FloodRiskLevel, HistoricalFloodInfo } from "@/types/safety";
 import AirQualityCard from "@/components/Safety/AirQualityCard";
 import { isFlagged, getPriceFlagDisplay, formatPriceDelta } from "@/lib/price-flag";
 
@@ -21,9 +20,6 @@ export default function ListingDetail({
   listing,
   onClose,
 }: ListingDetailProps) {
-  const [cancerData, setCancerData] = useState<ZipCancerRecord[]>(
-    DEMO_MODE ? MOCK_ZIP_CANCER_DATA : []
-  );
   const [floodHistory, setFloodHistory] = useState<HistoricalFloodInfo | null>(null);
 
   const scores = computeSafetyScore(
@@ -38,16 +34,6 @@ export default function ListingDetail({
   const price = listing.price
     ? `$${listing.price.toLocaleString("en-US")}`
     : "Price Unknown";
-
-  useEffect(() => {
-    if (DEMO_MODE || !listing.zipcode) return;
-    fetch(`/api/cancer/${listing.zipcode}`)
-      .then((r) => r.json())
-      .then((json) => {
-        if (Array.isArray(json.data)) setCancerData(json.data);
-      })
-      .catch(() => {});
-  }, [listing.zipcode]);
 
   useEffect(() => {
     if (DEMO_MODE) return;
@@ -222,7 +208,7 @@ export default function ListingDetail({
         {/* Cancer Trend */}
         <div className="border-2 border-sapphire-sky p-4">
           <CancerTrend
-            data={cancerData}
+            tractGeoid={listing.cancer_tract_geoid}
             zipCode={listing.zipcode}
           />
         </div>

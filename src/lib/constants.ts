@@ -14,6 +14,10 @@ export const LISTING_CACHE_TTL_HOURS = Number(
   process.env.LISTING_CACHE_TTL_HOURS || 168
 );
 
+// Minimum observed cases before a census tract's cancer SIR is shown. Matches the
+// 11-case cutoff in Harris County's own tract-level SIR maps.
+export const MIN_CANCER_CASES = 11;
+
 export const FLOOD_SCORE_MAP: Record<FloodRiskLevel, number> = {
   minimal: 100,
   undetermined: 70,
