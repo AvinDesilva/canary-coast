@@ -2,7 +2,9 @@
  * Ingest FEMA National Flood Hazard Layer data for Harris County.
  *
  * Queries FEMA NFHL MapServer Layer 28 (Flood Hazard Zones)
- * for polygons with DFIRM_ID matching Harris County.
+ * for polygons with DFIRM_ID matching Harris County, then replaces the
+ * contents of flood_zones. Old rows are deleted only after every new row is
+ * stored, so a failed run leaves the existing data in place.
  *
  * Usage: npx tsx scripts/ingest-flood-zones.ts
  */
@@ -24,47 +26,102 @@ async function main() {
     layerId: FLOOD_LAYER_ID,
     where: "DFIRM_ID LIKE '48201C%'",
     outFields: "FLD_ZONE,ZONE_SUBTY,SFHA_TF,STATIC_BFE",
+    orderByFields: "OBJECTID",
   });
 
   console.log(`Fetched ${geojson.features.length} flood zone polygons`);
 
-  let inserted = 0;
-  let errors = 0;
+  const missingGeometry = geojson.features.filter((f) => !f.geometry).length;
+  if (geojson.features.length === 0 || missingGeometry > 0) {
+    throw new Error(
+      `Unusable FEMA response: ${geojson.features.length} features, ${missingGeometry} without geometry`
+    );
+  }
 
-  for (const feature of geojson.features) {
+  // Marks this run's rows, so they can be told apart from the ones they replace
+  const ingestedAt = new Date().toISOString();
+
+  const rows = geojson.features.map((feature) => {
     const props = feature.properties || {};
-
-    if (!feature.geometry) continue;
-
     // Wrap Polygon in MultiPolygon if needed to match schema
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const geom: any = feature.geometry;
-    const normalizedGeom =
-      geom.type === "Polygon"
-        ? { type: "MultiPolygon", coordinates: [geom.coordinates] }
-        : geom;
-
-    const { error } = await supabase.from("flood_zones").insert({
+    return {
       fld_zone: props.FLD_ZONE || "X",
       zone_subtype: props.ZONE_SUBTY || null,
       sfha_tf: props.SFHA_TF === "T" || props.SFHA_TF === true,
-      static_bfe: props.STATIC_BFE || null,
-      geometry: normalizedGeom,
-    });
+      static_bfe: props.STATIC_BFE ?? null,
+      geometry:
+        geom.type === "Polygon"
+          ? { type: "MultiPolygon", coordinates: [geom.coordinates] }
+          : geom,
+      ingested_at: ingestedAt,
+    };
+  });
 
-    if (error) {
-      errors++;
-      if (errors <= 5) console.error("Insert error:", error.message);
-    } else {
-      inserted++;
+  try {
+    let inserted = 0;
+    for (const batch of batchBySize(rows)) {
+      const { error } = await supabase.from("flood_zones").insert(batch);
+      if (error) throw new Error(`Insert failed after ${inserted} zones: ${error.message}`);
+      inserted += batch.length;
+      console.log(`Progress: ${inserted} of ${rows.length} inserted`);
     }
 
-    if ((inserted + errors) % 500 === 0) {
-      console.log(`Progress: ${inserted} inserted, ${errors} errors`);
+    const { count, error } = await supabase
+      .from("flood_zones")
+      .select("id", { count: "exact", head: true })
+      .eq("ingested_at", ingestedAt);
+    if (error || count !== rows.length) {
+      throw new Error(`Expected ${rows.length} new zones, found ${count} (${error?.message ?? "no error"})`);
     }
+  } catch (err) {
+    const { error } = await supabase.from("flood_zones").delete().eq("ingested_at", ingestedAt);
+    console.error(
+      error
+        ? `Could not remove this run's rows (ingested_at = ${ingestedAt}): ${error.message}`
+        : "Removed this run's rows. The previous flood zones are unchanged."
+    );
+    throw err;
   }
 
-  console.log(`Done. Inserted ${inserted} flood zones (${errors} errors).`);
+  const { count: removed, error: deleteError } = await supabase
+    .from("flood_zones")
+    .delete({ count: "exact" })
+    .neq("ingested_at", ingestedAt);
+  if (deleteError) {
+    throw new Error(
+      `New zones are stored, but the old ones could not be removed: ${deleteError.message}. ` +
+        `Delete flood_zones rows where ingested_at is not ${ingestedAt}.`
+    );
+  }
+
+  console.log(`Done. Stored ${rows.length} flood zones and removed ${removed} old ones.`);
 }
 
-main().catch(console.error);
+// A few zones are over 2 MB on their own, so batch by size as well as by count
+const MAX_BATCH_ROWS = 200;
+const MAX_BATCH_BYTES = 1_000_000;
+
+function batchBySize<T>(rows: T[]): T[][] {
+  const batches: T[][] = [];
+  let batch: T[] = [];
+  let bytes = 0;
+  for (const row of rows) {
+    const size = JSON.stringify(row).length;
+    if (batch.length > 0 && (batch.length >= MAX_BATCH_ROWS || bytes + size > MAX_BATCH_BYTES)) {
+      batches.push(batch);
+      batch = [];
+      bytes = 0;
+    }
+    batch.push(row);
+    bytes += size;
+  }
+  if (batch.length > 0) batches.push(batch);
+  return batches;
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
