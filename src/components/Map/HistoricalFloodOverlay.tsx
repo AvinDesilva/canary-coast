@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import type mapboxgl from "mapbox-gl";
 import { MOCK_HISTORICAL_FLOODS_GEOJSON } from "@/lib/mock-data";
 import { DEMO_MODE } from "@/lib/constants";
+import { firstLabelLayerId } from "@/lib/map-layers";
 
 const SOURCE_ID = "historical-floods-source";
 const LAYER_ID = "historical-floods-layer";
@@ -49,7 +50,7 @@ export default function HistoricalFloodOverlay({
             ],
           },
         },
-        map.getLayer("listings-layer") ? "listings-layer" : undefined
+        firstLabelLayerId(map)
       );
     } else {
       (map.getSource(SOURCE_ID) as mapboxgl.GeoJSONSource).setData(data);

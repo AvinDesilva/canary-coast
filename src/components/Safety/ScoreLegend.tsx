@@ -1,39 +1,57 @@
 "use client";
 
-import { SAFETY_BANDS, UNSCORED_PIN_COLOR } from "@/lib/constants";
+import { useState, useSyncExternalStore } from "react";
+import LegendSections, { type LegendOverlays } from "./LegendSections";
 
-export default function ScoreLegend() {
+// Phones held sideways: an open legend would cover most of the map
+const SHORT_SCREEN = "(max-height: 500px)";
+
+function subscribeToShortScreen(onChange: () => void) {
+  const query = window.matchMedia(SHORT_SCREEN);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+export default function ScoreLegend({ overlays }: { overlays: LegendOverlays }) {
+  const shortScreen = useSyncExternalStore(
+    subscribeToShortScreen,
+    () => window.matchMedia(SHORT_SCREEN).matches,
+    () => false
+  );
+  // Follows the screen height until the user opens or closes the legend
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const open = chosen ?? !shortScreen;
+
+  if (!overlays.cancer && !overlays.flood && !overlays.listings) return null;
+
   return (
-    <div className="hidden md:block absolute bottom-4 left-4 z-10 bg-dusk-blue border-2 border-sapphire-sky p-3 w-48 [@media(max-height:500px)]:w-80">
-      <div className="text-xs font-semibold uppercase tracking-wider text-alice-blue/80 mb-2">
-        Safety Score
-      </div>
-      <div className="flex flex-col gap-1">
-        {SAFETY_BANDS.map((band) => (
-          <div key={band.label} className="flex items-center gap-2">
-            <span
-              className="w-3 h-3 flex-shrink-0"
-              style={{ backgroundColor: band.color }}
-            />
-            <span className="text-xs text-alice-blue">
-              {band.min}–{band.max} {band.label}
-            </span>
-          </div>
-        ))}
-        <div className="flex items-center gap-2">
-          <span
-            className="w-3 h-3 flex-shrink-0"
-            style={{ backgroundColor: UNSCORED_PIN_COLOR }}
-          />
-          <span className="text-xs text-alice-blue">No score</span>
+    <div
+      className={`hidden md:flex flex-col absolute bottom-4 left-4 z-10 bg-dusk-blue border-2 border-sapphire-sky max-h-[calc(100%-2rem)] ${
+        open ? "w-56" : ""
+      }`}
+    >
+      <button
+        onClick={() => setChosen(!open)}
+        aria-expanded={open}
+        className="flex items-center justify-between gap-3 px-3 py-2 text-xs font-semibold uppercase tracking-wider text-alice-blue hover:text-fresh-sky transition-colors"
+      >
+        Legend
+        <svg
+          width="10"
+          height="6"
+          viewBox="0 0 10 6"
+          fill="none"
+          aria-hidden="true"
+          className={open ? "" : "rotate-180"}
+        >
+          <path d="M1 1l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      {open && (
+        <div className="flex flex-col gap-3 px-3 pb-3 overflow-y-auto">
+          <LegendSections overlays={overlays} />
         </div>
-      </div>
-      <div className="mt-2 pt-2 border-t border-sapphire-sky/50 text-alice-blue/40 space-y-1" style={{ fontSize: "9px" }}>
-        <div>Cancer: HCPH/TX Cancer Registry | Flood: FEMA NFHL</div>
-        <div className="leading-tight">
-          Cancer overlay shows Standardized Incidence Ratio (SIR) per census tract vs. Texas average. Reflects environmental exposure patterns — not neighborhood quality.
-        </div>
-      </div>
+      )}
     </div>
   );
 }

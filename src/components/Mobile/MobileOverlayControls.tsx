@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { CANCER_TYPES } from "@/lib/constants";
 import type { CancerTypeValue } from "@/lib/constants";
-import { SAFETY_BANDS } from "@/lib/constants";
+import LegendSections from "@/components/Safety/LegendSections";
 
 interface MobileOverlayControlsProps {
   overlays: {
@@ -146,7 +146,7 @@ export default function MobileOverlayControls({
             setShowLegend((v) => !v);
             setShowLayers(false);
           }}
-          aria-label="Toggle safety score legend"
+          aria-label="Toggle map legend"
           className={`w-11 h-11 rounded-full border-2 flex items-center justify-center transition-all ${
             showLegend
               ? "bg-fresh-sky border-fresh-sky text-twilight-indigo"
@@ -163,30 +163,9 @@ export default function MobileOverlayControls({
         </button>
 
         {/* Legend popover */}
-        {showLegend && (
-          <div className="bg-dusk-blue border-2 border-sapphire-sky p-3 w-48">
-            <div className="text-xs font-semibold uppercase tracking-wider text-alice-blue/80 mb-2">
-              Safety Score
-            </div>
-            <div className="flex flex-col gap-1">
-              {SAFETY_BANDS.map((band) => (
-                <div key={band.label} className="flex items-center gap-2">
-                  <span
-                    className="w-3 h-3 flex-shrink-0"
-                    style={{ backgroundColor: band.color }}
-                  />
-                  <span className="text-xs text-alice-blue">
-                    {band.min}–{band.max} {band.label}
-                  </span>
-                </div>
-              ))}
-            </div>
-            <div
-              className="mt-2 pt-2 border-t border-sapphire-sky/50 text-alice-blue/40 space-y-1"
-              style={{ fontSize: "9px" }}
-            >
-              <div>Cancer: HCPH/TX Cancer Registry | Flood: FEMA NFHL</div>
-            </div>
+        {showLegend && (overlays.cancer || overlays.flood || overlays.listings) && (
+          <div className="bg-dusk-blue border-2 border-sapphire-sky p-3 w-56 flex flex-col gap-3 max-h-[calc(100dvh-16rem)] overflow-y-auto">
+            <LegendSections overlays={overlays} />
           </div>
         )}
       </div>
