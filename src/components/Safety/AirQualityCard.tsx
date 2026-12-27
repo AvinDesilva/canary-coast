@@ -61,7 +61,7 @@ export default function AirQualityCard({ lat, lng }: AirQualityCardProps) {
             style={{ color: AQI_BUCKET_COLORS[data.bucket] }}
           >
             {data.aqi}
-            <span className="text-xs font-sans font-normal text-alice-blue/40 ml-1">AQI</span>
+            <span className="text-xs font-body font-normal text-alice-blue/40 ml-1">AQI</span>
           </div>
 
           {/* Description */}
