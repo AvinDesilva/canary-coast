@@ -7,6 +7,7 @@ import {
   HARRIS_COUNTY_BOUNDS,
   DEFAULT_ZOOM,
 } from "@/lib/constants";
+import { brightenBaseLabels } from "@/lib/map-layers";
 import type { BoundingBox } from "@/types/geo";
 import type { CachedListing } from "@/types/listing";
 import type { CancerTypeValue } from "@/lib/constants";
@@ -84,6 +85,7 @@ export default function MapContainer({
     m.addControl(new mapboxgl.NavigationControl(), "bottom-right");
 
     m.on("load", () => {
+      brightenBaseLabels(m);
       setMapInstance(m);
       const loadBounds = m.getBounds();
       if (!loadBounds) return;

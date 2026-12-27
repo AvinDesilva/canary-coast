@@ -51,6 +51,10 @@ export const SAFETY_BANDS: SafetyBand[] = [
 // match what the semi-transparent map fills look like.
 export const MAP_LAND_COLOR = "#292929";
 
+// Place and street names: light text with a dark outline reads on every overlay color.
+export const MAP_LABEL_COLOR = "#F1F5FB";
+export const MAP_LABEL_HALO_COLOR = "#1B1F3A";
+
 // Cancer overlay gradient, by SIR (1.0 = Texas average). One hue family, brighter for
 // higher rates, because dark colors sink into the dark base map. Rates beyond the
 // ends keep the end color.
