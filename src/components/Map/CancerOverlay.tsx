@@ -24,7 +24,8 @@ function buildPaint(cancerType: CancerTypeValue) {
       MAP_LAND_COLOR
     ),
     "fill-opacity": ifRate(CANCER_RATE_OPACITY, 0),
-    "fill-outline-color": MAP_LAND_COLOR,
+    // No outlines: neighboring tracts should meet without a line between them
+    "fill-antialias": false,
   };
 }
 
@@ -40,7 +41,8 @@ export default function CancerOverlay({ map, geojson, cancerType = "overall" }: 
     if (!data) return;
 
     if (!map.getSource(SOURCE_ID)) {
-      map.addSource(SOURCE_ID, { type: "geojson", data });
+      // Mapbox would simplify each tract on its own, which opens gaps between them
+      map.addSource(SOURCE_ID, { type: "geojson", data, tolerance: 0 });
       map.addLayer(
         {
           id: LAYER_ID,

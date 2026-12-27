@@ -64,6 +64,12 @@ async function main() {
   }
 
   console.log(`Done. Upserted ${upserted} census tracts.`);
+
+  // The map draws a simplified copy of all tracts, which has to be rebuilt together
+  const { error: refreshError } = await supabase.rpc("refresh_tract_overlay_geometry");
+  if (refreshError) {
+    console.error("Error refreshing the map overlay shapes:", refreshError.message);
+  }
 }
 
 main().catch(console.error);
